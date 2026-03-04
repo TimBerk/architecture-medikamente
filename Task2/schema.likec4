@@ -1,0 +1,235 @@
+model {
+
+  patient = ext_person "Пациент" {
+    description "Запись на прием, ЛК, доступ только к своим данным"
+  }
+  doctor = person "Медицинский специалист" { description "Ведение медкарты, приемы" }
+  administrator = person "Администратор (Reception)" { description "Записи, договоры, напоминания" }
+  cashier = person "Кассир" { description "Прием оплат, чеки" }
+  bookkeeper = person "Бухгалтер" { description "Бухучет, налоги, зарплата" }
+  warehouse = person "Сотрудник скалада" { description "Учет ТМЦ" }
+
+  lab = ext_system "Laboratory Software System" {
+    description "Лаборатория (внешняя система), результаты анализов"
+  }
+
+  medikamente = company "Медикаменте" {
+    // AS-IS
+    cash_register = system "KKM" {
+      description "Контрольно‑кассовая машина"
+    }
+
+    file_server = container "FileServer" {
+      onec_acc = system "1C:Бухгалтерия предприятия" {
+          description "Бух. система учёта. Работает в файловом режиме."
+      }
+
+      onec_stock = system "1C:Торговля и склад" {
+          description "Склад. система учёта. Работает в файловом режиме."
+      }
+
+      mail_service = system 'Exchange Mail Server' {
+        description "Почтовый сервис внутренней почты"
+
+        icon bootstrap:envelope
+      }
+
+      file_system = container 'File system' {
+        #remove_v2
+        description 'Хранилище файлов на диске'
+
+        patients = folder 'Pacients' {
+          #remove_v2
+          patients_exl = folder {
+            #v1
+            description 'Excel-файл со списком пациентов'
+            icon bootstrap:table
+          }
+
+          patient_folder = folder 'Data file 1' {
+            #v1
+            description 'Файлы пациента в разных форматах'
+          }
+        }
+
+        journals = folder 'Journals' {
+          #remove_v2
+          journal_doctor_folder = folder 'Journal-Doctor-FIO' {
+            #v1
+            description 'Excel-файл: журнал, где регистрируют запись пациентов к одному специалисту'
+          }
+        }
+
+        laboratory_registry = folder 'Laboratory Registry' {
+          #remove_v2
+          registry_by_date = folder 'RegistryByDate' {
+            #v1
+            description 'Реестр анализов за день'
+          }
+        }
+      }
+    }
+
+    // TO-BE
+    portal = frontend "Patient Portal" {
+      #v2
+      description "Личный кабинет пациента: запись, уведомления, документы, результаты"
+    }
+
+    api_gateway = gateway "API Gateway + WAF" {
+      #v2
+      description "Единая точка входа, TLS/mTLS, rate limits, базовые политики"
+    }
+
+    identity_access = system "Identity & Access (IAM + RBAC)" {
+      #v2
+      description "SSO/MFA, роли, базовая авторизация"
+    }
+
+    privacy_controls = system "Privacy Controls (ABAC-lite)" {
+      #v2
+      description "Минимизация/фильтрация полей, проверка purpose/consent, аудит доступа"
+    }
+
+    core_system = system "Core Clinical & Admin System" {
+      #v2
+      description "Единая транзакционная система вместо Excel/сканов"
+
+      patients_emr = system "Patients + EMR" {
+        #v2
+        description "Профиль пациента + медкарта + результаты анализов (шифрование, журналирование)"
+      }
+
+      scheduling = system "Scheduling" {
+        #v2
+        description "Запись к врачу, слоты, статусы, напоминания"
+      }
+
+      billing = system "Billing & Payments" {
+        #v2
+        description "Начисления/оплаты, статусы, фискализация"
+        icon bootstrap:cash
+      }
+    }
+
+    integration_layer = system "Integration Layer" {
+      #v2
+      description "Интеграции (лаборатория, 1С), все исходящие данные проходят privacy_controls"
+    }
+
+    analytics = system "Analytics (Privacy-aware)" {
+      #v2
+      description "BI/ML на псевдонимизированных данных"
+
+      pii_vault = system "PII Vault (mapping)" {
+        #v2
+        description "Отдельное защищенное хранилище соответствий псевдонимов (доступ строго ограничен)"
+      }
+
+      lakehouse = database "Lakehouse" {
+        #v2
+        description "Хранилище аналитики: только минимизированные и псевдонимизированные наборы"
+      }
+
+      // Data Engine
+      landing = system "Landing/Карантин (сырой слой)" {
+        #v3
+        description "Временная зона приема батчей, шифрование, карантин, TTL"
+      }
+
+      classifier = system "Движок классификации данных (Batch)" {
+        #v3
+        description "Классификация полей/записей при schema drift, постановка тегов, routing decision"
+      }
+
+      transformer = system "Трансформер политик (минимизация/маскирование/токенизация)" {
+        #v3
+        description "Применение политик к данным перед записью в lakehouse"
+      }
+    }
+  }
+
+  // AS-IS
+  onec_stock -> onec_acc 'Внутриплат. обмен данными' 'OLE'
+  onec_acc -> onec_stock 'Внутриплат. обмен данными' 'OLE'
+
+  doctor -> journal_doctor_folder 'Просмотр и редактирование своего журнала' #v1
+  administrator -> journal_doctor_folder 'Запись пациента к специалисту' #v1
+  administrator -> patients_exl 'Регистрация пациента в системе' #v1
+  administrator -> patient_folder 'Регистрация файла с данными пациента' #v1
+  bookkeeper -> onec_acc 'Процессинг платежей'
+  warehouse -> onec_stock 'Учёт ТМЦ'
+  patient -> cashier 'Оплата за медицинские услуги'
+  cashier -> cash_register 'Контрольно-кассовая машина'
+  cash_register -> onec_acc 'Информация о принятии денежных средств' 'TCP/IP-OLE'
+
+  // TO-BE
+  patient -> medikamente.portal "Запись, ЛК, результаты"
+  doctor -> medikamente.portal "Приемы, медкарта"
+  administrator -> medikamente.portal "Запись, договоры, напоминания"
+  cashier -> medikamente.portal "Операции оплаты"
+  warehouse -> medikamente.portal "Операции по ТМЦ (минимально)"
+  bookkeeper -> medikamente.file_server.onec_acc "Бухучет (переходно)"
+  medikamente.portal -> medikamente.api_gateway "HTTPS"
+  medikamente.api_gateway -> medikamente.identity_access "SSO/MFA + roles"
+  medikamente.api_gateway -> medikamente.privacy_controls "Authorize + minimize + audit"
+
+  medikamente.api_gateway -> medikamente.core_system.patients_emr "Clinical/PII operations"
+  medikamente.api_gateway -> medikamente.core_system.scheduling "Booking operations"
+  medikamente.api_gateway -> medikamente.core_system.billing "Payment operations"
+
+  medikamente.integration_layer -> medikamente.privacy_controls "Outbound sanitization gate"
+  medikamente.integration_layer -> lab "Обмен анализами (минимизация)"
+  medikamente.core_system.billing -> medikamente.cash_register "Фискализация"
+  medikamente.integration_layer -> medikamente.file_server.onec_acc "Выгрузки в 1С (минимальные поля)"
+  medikamente.file_server.onec_stock -> medikamente.file_server.onec_acc "OLE (legacy)"
+  medikamente.file_server.onec_acc -> medikamente.file_server.onec_stock "OLE (legacy)"
+
+  medikamente.core_system.patients_emr -> medikamente.analytics.pii_vault "Store/reuse pseudonym mapping"
+  medikamente.core_system.patients_emr -> medikamente.analytics.lakehouse "Write pseudonymized datasets"
+  medikamente.portal -> medikamente.analytics.landing "BI dashboards (read, controlled)"
+
+  // Data Engine
+  medikamente.core_system -> medikamente.analytics.landing "Пакетная выгрузка данных"
+  medikamente.analytics.landing -> medikamente.analytics.classifier "Классификация входных данных"
+  medikamente.analytics.classifier -> medikamente.analytics.transformer "Передача политик обработки"
+  medikamente.analytics.transformer -> medikamente.analytics.pii_vault "Сохранение соответствий токенов"
+  medikamente.analytics.transformer -> medikamente.analytics.lakehouse "Загрузка подготовленных данных"
+  medikamente.analytics.classifier -> medikamente.privacy_controls "Синхронизация правил приватности"
+  medikamente.analytics.lakehouse -> medikamente.privacy_controls "Запрос политик доступа к витринам"
+}
+
+views {
+    view {
+        title "AS-IS"
+        include *, medikamente.**
+
+        exclude element.tag == #v2, element.tag == #v3
+    }
+
+    view {
+      title "TO-BE"
+
+      include *, medikamente.**
+      exclude element.tag == #v1, element.tag == #v3
+
+      style element.tag == #v2 {
+        color ext_new
+      }
+
+      style element.tag == #remove_v2 {
+        color ext_remove
+      }
+	}
+
+    view {
+      title "Data Engine"
+
+      include *, medikamente.core_system, medikamente.portal, medikamente.analytics.**
+      exclude element.tag == #v1, element.tag == #remove_v2, lab, bookkeeper
+
+      style element.tag == #v3 {
+        color ext_new
+      }
+	}
+}

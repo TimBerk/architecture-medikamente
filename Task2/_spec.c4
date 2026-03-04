@@ -1,0 +1,97 @@
+specification {
+    color ext_gray #6c6477
+    color ext_primary #1060b0
+    color ext_secondary #23A2D9
+
+    color ext_yellow #fed700
+    color ext_new #70bf41
+    color ext_remove #d1271a
+
+    element person {
+        style {
+            color ext_primary
+            shape person
+        }
+    }
+    element ext_person {
+        style {
+            color ext_gray
+            shape person
+        }
+    }
+
+    element frontend {
+        style {
+            shape browser
+        }
+    }
+
+    element company {
+        style {
+            opacity 10%
+            border dashed
+        }
+    }
+
+    element system {
+        style {
+            color ext_primary
+        }
+    }
+    element ext_system {
+        style {
+            color ext_gray
+        }
+    }
+
+    element service {
+        style {
+            color ext_primary
+        }
+    }
+
+    element container {
+        style {
+          opacity 20%
+        }
+    }
+
+    element component {
+        style {
+          opacity 50%
+        }
+    }
+
+    element database {
+        style {
+            shape cylinder
+            color ext_secondary
+        }
+    }
+
+    element file_share {
+        style {
+            icon bootstrap:share
+            color ext_secondary
+        }
+    }
+
+    element folder {
+        style {
+            icon bootstrap:folder
+            color ext_yellow
+        }
+    }
+
+    element gateway {
+        style {
+            icon bootstrap:router
+            color ext_secondary
+        }
+    }
+
+    tag v1
+    tag v2
+    tag remove_v2
+    tag v3
+}
